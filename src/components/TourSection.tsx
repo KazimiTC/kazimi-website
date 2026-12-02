@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
 import { MANUAL_SHOWS, mergeShows, listUpcoming, formatTimes } from '../data/manualShows';
 import type { Show } from '../data/manualShows';
+import { SAVED_SHOWS } from '../data/savedShows';
+import SocialLinks from './SocialLinks';
 
 const SHOWS_API_URL = 'https://kazimi-app.vercel.app/api/public-shows';
+// If the feed has not answered by then, fall back to the saved copy.
+const FEED_TIMEOUT_MS = 6000;
 
 type FetchStatus = 'loading' | 'success' | 'error';
 
@@ -12,8 +16,10 @@ export default function TourSection() {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FEED_TIMEOUT_MS);
 
-    fetch(SHOWS_API_URL)
+    fetch(SHOWS_API_URL, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`Shows API returned ${res.status}`);
         return res.json();
@@ -29,14 +35,19 @@ export default function TourSection() {
         if (cancelled) return;
         setFeedShows([]);
         setStatus('error');
-      });
+      })
+      .finally(() => clearTimeout(timer));
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, []);
 
-  const shows = listUpcoming(mergeShows(feedShows, MANUAL_SHOWS), Date.now());
+  // Feed down or too slow: use the saved copy (direct ticket links) instead.
+  const source = status === 'error' ? SAVED_SHOWS : feedShows;
+  const shows = listUpcoming(mergeShows(source, MANUAL_SHOWS), Date.now());
 
   if (status === 'loading') {
     return (
@@ -46,6 +57,22 @@ export default function TourSection() {
             Upcoming Shows
           </h2>
           <p className="text-center text-white/60">Loading shows…</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (shows.length === 0 && status === 'error') {
+    return (
+      <section id="tour" className="py-20 bg-zinc-900">
+        <div className="container mx-auto px-4 text-center">
+          <h2 className="text-4xl font-bold mb-6">Upcoming Shows</h2>
+          <p className="text-white/80 mb-8">Follow our socials for gig details.</p>
+          <SocialLinks
+            glow={true}
+            className="justify-center"
+            linkClassName="text-[#ff2ec7] hover:text-[#00f3ff]"
+          />
         </div>
       </section>
     );
