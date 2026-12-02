@@ -1,8 +1,10 @@
-// Cloudflare Pages version of api/contact.ts (which stays for Vercel).
-// Pages serves this at POST /api/contact. Same checks and same email as the
-// Vercel function, but sent with worker-mailer because nodemailer does not
-// run on Cloudflare. Needs GMAIL_USER and GMAIL_APP_PASSWORD set as secrets
-// in the Pages project settings.
+// Cloudflare Worker for wearekazimi.com (see wrangler.jsonc).
+// Only /api/* requests reach this code; every other path is served straight
+// from the built site in dist/ (unknown paths get index.html).
+// POST /api/contact is the Cloudflare version of api/contact.ts (which stays
+// for Vercel): same checks and same email, but sent with worker-mailer because
+// nodemailer does not run on Cloudflare. Needs GMAIL_USER and
+// GMAIL_APP_PASSWORD set as secrets on the Worker.
 import { WorkerMailer } from 'worker-mailer';
 
 interface Env {
@@ -10,10 +12,15 @@ interface Env {
   GMAIL_APP_PASSWORD?: string;
 }
 
-interface Context {
-  request: Request;
-  env: Env;
-}
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/api/contact') {
+      return handleContact(request, env);
+    }
+    return json(404, { error: 'Not found' });
+  },
+};
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,7 +30,7 @@ const json = (status: number, body: unknown): Response =>
     headers: { 'Content-Type': 'application/json' },
   });
 
-export async function onRequest({ request, env }: Context): Promise<Response> {
+async function handleContact(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') {
     return json(405, { error: 'Method not allowed' });
   }
