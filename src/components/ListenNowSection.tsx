@@ -1,4 +1,9 @@
-const LISTEN_URL = 'https://kazimi-app.vercel.app/l/errant-nodes-spotify?src=website';
+// TEMPORARY (Dec 2026): the Kazimi app is paused, so its tracked link is dead.
+// To switch back to the tracked link (counts clicks), change false to true.
+const USE_TRACKED_LINK = false;
+const TRACKED_LISTEN_URL = 'https://kazimi-app.vercel.app/l/errant-nodes-spotify?src=website';
+const DIRECT_LISTEN_URL = 'https://open.spotify.com/track/7EiG9eUmI89di3vz7VhRI6';
+const LISTEN_URL = USE_TRACKED_LINK ? TRACKED_LISTEN_URL : DIRECT_LISTEN_URL;
 
 // Add new press quotes here; they render in this order.
 const PRESS_QUOTES = [
